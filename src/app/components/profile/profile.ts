@@ -13,7 +13,8 @@ import { Auth } from '../../services/auth';
 export class Profile implements OnInit {
 
   profileMessage = '';
-  isLoading = true;
+  email = '';
+  isLoading = false;
   errorMessage = '';
 
   private authService = inject(Auth);
@@ -23,44 +24,74 @@ export class Profile implements OnInit {
     this.loadProfile();
   }
 
+  // Load Profile
   loadProfile(): void {
-    const token = localStorage.getItem('token');
 
-    if (!token) {
-      this.router.navigate(['/login']);
-      return;
-    }
+    this.isLoading = true;
+    this.errorMessage = '';
 
     this.authService.getProfile().subscribe({
 
       next: (response) => {
-        this.profileMessage = response;
+
+        this.profileMessage = response.message;
+        this.email = response.email;
+
         this.isLoading = false;
+
       },
 
       error: (error) => {
+
         this.isLoading = false;
 
-        if (error.status === 401 || error.status === 403) {
-          this.errorMessage = 'Your session has expired. Please login again.';
-          localStorage.removeItem('token');
+        console.error('Profile API Error:', error);
 
-          setTimeout(() => {
-            this.router.navigate(['/login']);
-          }, 1500);
+        if (error.status === 0) {
 
-        } else if (error.status === 0) {
-          this.errorMessage = 'Cannot connect to server. Please check your backend.';
+          this.errorMessage =
+            'Cannot connect to backend server. Please try again later.';
+
+        } else if (
+          error.status === 401 ||
+          error.status === 403
+        ) {
+
+          this.router.navigate(['/login']);
+
         } else {
-          this.errorMessage = 'Unable to load your profile.';
+
+          this.errorMessage =
+            'Unable to load your profile. Please try again.';
+
         }
+
       }
 
     });
+
   }
 
+  // Logout
   logout(): void {
-    localStorage.removeItem('token');
-    this.router.navigate(['/login']);
+
+    this.authService.logout().subscribe({
+
+      next: () => {
+        this.router.navigate(['/login']);
+      },
+
+      error: (error) => {
+
+        console.error('Logout Error:', error);
+
+        this.errorMessage =
+          'Unable to logout from the server. Please try again.';
+
+      }
+
+    });
+
   }
+
 }

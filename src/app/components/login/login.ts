@@ -31,11 +31,14 @@ export class Login {
     password: ['', Validators.required]
   });
 
+  // Show / Hide Password
   togglePassword(): void {
     this.showPassword = !this.showPassword;
   }
 
+  // Login Function
   onSubmit(): void {
+
     this.statusMessage = '';
     this.isSuccess = false;
 
@@ -55,39 +58,57 @@ export class Login {
 
       // Successful Login
       next: (response) => {
+
         this.isLoading = false;
         this.isSuccess = true;
 
-        // Save JWT token
-        localStorage.setItem('token', response.token);
+        // JWT is automatically stored in the HttpOnly cookie.
+        // Do not save it in localStorage.
 
         this.statusMessage =
           response.message || 'Login successful!';
 
-        // Navigate to Profile page
+        // Navigate to Profile Page
         setTimeout(() => {
           this.router.navigate(['/profile']);
         }, 1000);
+
       },
 
       // Login Error
       error: (error) => {
+
         this.isLoading = false;
         this.isSuccess = false;
 
         if (error.status === 0) {
+
           this.statusMessage =
             'Cannot connect to server. Please check your backend.';
+
         } else if (error.error?.message) {
+
           this.statusMessage = error.error.message;
+
         } else if (typeof error.error === 'string') {
+
           this.statusMessage = error.error;
+
+        } else if (error.status === 403) {
+
+          this.statusMessage =
+            'Security verification failed. Please refresh and try again.';
+
         } else {
+
           this.statusMessage =
             'Invalid email or password. Please try again.';
+
         }
+
       }
 
     });
+
   }
 }

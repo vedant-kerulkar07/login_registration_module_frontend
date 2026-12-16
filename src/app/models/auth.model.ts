@@ -10,7 +10,15 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface AuthResponse {
-  token: string;
-  message?: string;
+// JWT is no longer returned in the response body.
+// It is stored in the HttpOnly cookie by the backend.
+export interface LoginResponse {
+  message: string;
+  name: string;
+  email: string;
+}
+
+export interface ProfileResponse {
+  message: string;
+  email: string;
 }

@@ -28,6 +28,7 @@ export class Register {
   private authService = inject(Auth);
   private router = inject(Router);
 
+  // Registration Form
   registerForm = this.fb.group(
     {
       name: ['', [Validators.required, Validators.minLength(3)]],
@@ -35,10 +36,16 @@ export class Register {
       password: ['', [Validators.required, Validators.minLength(8)]],
       confirmPassword: ['', Validators.required]
     },
-    { validators: this.passwordMatchValidator }
+    {
+      validators: this.passwordMatchValidator
+    }
   );
 
-  passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
+  // Confirm Password Validation
+  passwordMatchValidator(
+    control: AbstractControl
+  ): ValidationErrors | null {
+
     const password = control.get('password')?.value;
     const confirmPassword = control.get('confirmPassword')?.value;
 
@@ -51,11 +58,14 @@ export class Register {
       : { passwordMismatch: true };
   }
 
+  // Show / Hide Password
   togglePassword(): void {
     this.showPassword = !this.showPassword;
   }
 
+  // Registration Function
   onSubmit(): void {
+
     this.statusMessage = '';
     this.isSuccess = false;
 
@@ -74,35 +84,57 @@ export class Register {
       password: formValue.password!
     }).subscribe({
 
+      // Successful Registration
       next: (response) => {
+
         this.isLoading = false;
         this.isSuccess = true;
 
         this.statusMessage =
           response || 'Registration successful!';
 
+        // Redirect to Login Page
         setTimeout(() => {
           this.router.navigate(['/login']);
         }, 1500);
+
       },
 
+      // Registration Error
       error: (error) => {
+
         this.isLoading = false;
         this.isSuccess = false;
 
         if (typeof error.error === 'string') {
+
           this.statusMessage = error.error;
+
         } else if (error.error?.message) {
+
           this.statusMessage = error.error.message;
+
         } else if (error.status === 0) {
+
           this.statusMessage =
             'Cannot connect to server. Please check your backend.';
+
+        } else if (error.status === 403) {
+
+          this.statusMessage =
+            'Security verification failed. Please refresh and try again.';
+
         } else {
+
           this.statusMessage =
             'Registration failed. Please try again.';
+
         }
+
       }
 
     });
+
   }
+
 }
