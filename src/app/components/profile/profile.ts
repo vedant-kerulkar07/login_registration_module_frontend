@@ -1,7 +1,7 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, timeout } from 'rxjs';
 import { Auth } from '../../services/auth';
 
 @Component({
@@ -15,8 +15,10 @@ export class Profile implements OnInit {
 
   profileMessage = '';
   email = '';
+
   isLoading = false;
   isLoggingOut = false;
+
   errorMessage = '';
 
   private authService = inject(Auth);
@@ -34,13 +36,13 @@ export class Profile implements OnInit {
 
     this.authService.getProfile()
       .pipe(
+        timeout({ first: 15000 }),
         finalize(() => {
           this.isLoading = false;
         })
       )
       .subscribe({
 
-        // Successful Profile Response
         next: (response) => {
 
           this.profileMessage = response.message;
@@ -48,7 +50,6 @@ export class Profile implements OnInit {
 
         },
 
-        // Profile API Error
         error: (error) => {
 
           console.error('Profile API Error:', error);
@@ -90,18 +91,17 @@ export class Profile implements OnInit {
 
     this.authService.logout()
       .pipe(
+        timeout({ first: 10000 }),
         finalize(() => {
           this.isLoggingOut = false;
         })
       )
       .subscribe({
 
-        // Successful Logout
         next: () => {
           this.router.navigate(['/login']);
         },
 
-        // Logout Error
         error: (error) => {
 
           console.error('Logout Error:', error);
