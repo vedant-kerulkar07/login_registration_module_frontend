@@ -8,6 +8,7 @@ import {
   ValidationErrors
 } from '@angular/forms';
 import { RouterLink, Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { Auth } from '../../services/auth';
 
 @Component({
@@ -69,6 +70,7 @@ export class Register {
     this.statusMessage = '';
     this.isSuccess = false;
 
+    // Check Form Validation
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
@@ -78,16 +80,22 @@ export class Register {
 
     this.isLoading = true;
 
+    // Call Backend Registration API
     this.authService.register({
       name: formValue.name!,
       email: formValue.email!,
       password: formValue.password!
-    }).subscribe({
+    })
+    .pipe(
+      finalize(() => {
+        this.isLoading = false;
+      })
+    )
+    .subscribe({
 
       // Successful Registration
       next: (response) => {
 
-        this.isLoading = false;
         this.isSuccess = true;
 
         this.statusMessage =
@@ -103,7 +111,6 @@ export class Register {
       // Registration Error
       error: (error) => {
 
-        this.isLoading = false;
         this.isSuccess = false;
 
         if (typeof error.error === 'string') {

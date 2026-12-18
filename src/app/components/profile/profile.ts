@@ -1,6 +1,7 @@
 
 import { Component, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { Auth } from '../../services/auth';
 
 @Component({
@@ -15,6 +16,7 @@ export class Profile implements OnInit {
   profileMessage = '';
   email = '';
   isLoading = false;
+  isLoggingOut = false;
   errorMessage = '';
 
   private authService = inject(Auth);
@@ -30,67 +32,86 @@ export class Profile implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
 
-    this.authService.getProfile().subscribe({
+    this.authService.getProfile()
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+        })
+      )
+      .subscribe({
 
-      next: (response) => {
+        // Successful Profile Response
+        next: (response) => {
 
-        this.profileMessage = response.message;
-        this.email = response.email;
+          this.profileMessage = response.message;
+          this.email = response.email;
 
-        this.isLoading = false;
+        },
 
-      },
+        // Profile API Error
+        error: (error) => {
 
-      error: (error) => {
+          console.error('Profile API Error:', error);
 
-        this.isLoading = false;
+          if (error.status === 0) {
 
-        console.error('Profile API Error:', error);
+            this.errorMessage =
+              'Cannot connect to backend server. Please try again later.';
 
-        if (error.status === 0) {
+          } else if (
+            error.status === 401 ||
+            error.status === 403
+          ) {
 
-          this.errorMessage =
-            'Cannot connect to backend server. Please try again later.';
+            this.router.navigate(['/login']);
 
-        } else if (
-          error.status === 401 ||
-          error.status === 403
-        ) {
+          } else {
 
-          this.router.navigate(['/login']);
+            this.errorMessage =
+              'Unable to load your profile. Please try again.';
 
-        } else {
-
-          this.errorMessage =
-            'Unable to load your profile. Please try again.';
+          }
 
         }
 
-      }
-
-    });
+      });
 
   }
 
   // Logout
   logout(): void {
 
-    this.authService.logout().subscribe({
+    if (this.isLoggingOut) {
+      return;
+    }
 
-      next: () => {
-        this.router.navigate(['/login']);
-      },
+    this.isLoggingOut = true;
+    this.errorMessage = '';
 
-      error: (error) => {
+    this.authService.logout()
+      .pipe(
+        finalize(() => {
+          this.isLoggingOut = false;
+        })
+      )
+      .subscribe({
 
-        console.error('Logout Error:', error);
+        // Successful Logout
+        next: () => {
+          this.router.navigate(['/login']);
+        },
 
-        this.errorMessage =
-          'Unable to logout from the server. Please try again.';
+        // Logout Error
+        error: (error) => {
 
-      }
+          console.error('Logout Error:', error);
 
-    });
+          this.errorMessage =
+            'Unable to logout from the server. Please try again.';
+
+        }
+
+      });
 
   }
 
